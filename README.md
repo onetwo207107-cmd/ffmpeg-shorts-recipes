@@ -1,14 +1,15 @@
 # ffmpeg-shorts-recipes
 
-Ten small, tested ffmpeg recipes for the things you redo on every short: the 9:16 crop, the
-loudness pass that stops platforms from turning your audio down, the silence jump-cut, the
-burned-in subtitles, and getting the file under an upload limit without wrecking it.
+Eleven small, tested ffmpeg recipes for the things you redo on every short: the 9:16 crop, the
+safe-zone guide that shows what the app UI will cover, the loudness pass that stops platforms
+from turning your audio down, the silence jump-cut, the burned-in subtitles, and getting the
+file under an upload limit without wrecking it.
 
 No wrappers, no Python, no build step. Each recipe is one shell script you can read in under a
 minute, and every one of them ends with the same sane output settings
 (`libx264`, `yuv420p`, AAC 192k, `+faststart`) so the result plays everywhere.
 
-All ten were run against real media on **ffmpeg n9.0.2**; the output of each was checked with
+All eleven were run against real media on **ffmpeg n9.0.2**; the output of each was checked with
 `ffprobe`.
 
 ## Install
@@ -40,7 +41,7 @@ overwrites your source:
 # → interview-9x16.mp4
 ```
 
-## The ten recipes
+## The eleven recipes
 
 | # | Recipe | What it saves you |
 |---|--------|-------------------|
@@ -54,6 +55,7 @@ overwrites your source:
 | 45 | [Compress to a CRF](#45--compress-to-a-target-quality-crf) | The everyday re-encode |
 | 46 | [Hit a target file size](#46--hit-a-target-file-size-two-pass) | Under 25 MB without guessing |
 | 50 | [Technical report](#50--technical-report-of-any-file-ffprobe) | One page of specs you can paste into an email |
+| 54 | [9:16 safe-zone guide overlay](#54--916-safe-zone-guide-overlay-tiktok--reels--shorts) | See what the app UI will cover before you place a caption |
 
 ---
 
@@ -208,6 +210,34 @@ stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,bit_
 Codecs, size, duration, bitrates, frame rate, colour, audio layout — the page you paste into a
 client email when they say "it won't open".
 
+### 54 · 9:16 safe-zone guide overlay (TikTok / Reels / Shorts)
+
+Before you move a caption, look at where the app's own interface actually sits. This recipe
+shades the bands the platform UI covers, outlines the clear rectangle in green, and prints the
+numbers for the zone you picked.
+
+```bash
+./54-vertical-safezone-guide.sh master.mp4
+# → master-safezone.mp4   (zone: all — the strict common box)
+./54-vertical-safezone-guide.sh master.mp4 out-tiktok.mp4 tiktok
+```
+
+| `zone` | Top | Bottom | Left | Right | Clear rectangle |
+|---|---|---|---|---|---|
+| `all` (default) | 288 | 672 | 120 | 300 | 660 × 960, at x 120, y 288 |
+| `tiktok` | 240 | 660 | 120 | 300 | 660 × 1020 |
+| `reels` | 269 | 672 | 65 | 65 | 950 × 979 |
+| `shorts` | 288 | 672 | 48 | 192 | 840 × 960 |
+
+Pixels on a 1080×1920 frame, taken from the platforms' published vertical ad templates. The
+source is letterboxed to fit (never cropped), the overlay is five plain `drawbox` filters, and
+nothing is burned in from a font, so it runs anywhere. The clear box is not centred — x 120–780
+puts its centre at x 450, 90 px left of the frame centre, because every platform puts its
+buttons on the right. That is also why recipe 31's `MarginV=38` is only a quick fix: the strict
+box needs a bottom margin of 672 px, not a small lift.
+
+This recipe is the free sample of **[The Short-Form Subtitle & Localization Kit](https://junsailab.gumroad.com/l/short-form-subtitle-kit)** ($14): the same numbers in a 24-page field guide, plus a measured organic-feed zone, labelled previews, and the rest of the subtitle pass (see below).
+
 ## Gotchas worth knowing before you file a bug
 
 - **`-ss` before `-i` vs after.** Before is fast (keyframe seek), after is frame-accurate.
@@ -233,15 +263,29 @@ tooling. A link back is nice but not required.
 
 ## If you want the rest of them
 
-These ten are the recipes I reach for most. The full set I maintain is **53** of them, with the
-same treatment (each tested, each documented, with the failure modes):
+These eleven are the recipes I reach for most — recipe 54 included, as a free sample. The full
+set of FFmpeg recipes I maintain is **53** of them, with the same treatment (each tested, each
+documented, with the failure modes):
 
 - **[The FFmpeg Creator Toolkit — 53 Tested Recipes for Video, Audio & Delivery](https://junsailab.gumroad.com/l/ffmpeg-creator-toolkit)** ($15) —
   53 scripts, a 27-page PDF that explains the *why* behind each filter, a printable 2-page
   cheat sheet, and batch automation (`ftk.sh` / `ftk.py` / `ftk.bat`) for running a folder of
-  files through the same chain. It covers everything here plus concat and crossfades, speed
-  ramps, voice cleanup, ducking, watermarks, lower thirds, GIF/WebP, scene and black-frame
-  detection, crop detection, fps conform, metadata stripping and batch variants.
+  files through the same chain. It covers everything here except recipe 54, plus concat and
+  crossfades, speed ramps, voice cleanup, ducking, watermarks, lower thirds, GIF/WebP, scene
+  and black-frame detection, crop detection, fps conform, metadata stripping and batch variants.
+
+### Subtitles and localization
+
+If the subtitle pass is your bottleneck, the safe-zone guide above is one recipe out of
+**[The Short-Form Subtitle & Localization Kit](https://junsailab.gumroad.com/l/short-form-subtitle-kit)** ($14):
+
+- a 24-page field guide with the 9:16 safe-zone coordinates for TikTok, Reels and Shorts (plus a
+  measured organic-feed zone), reading-speed and line-length limits for English, Spanish,
+  Portuguese, Japanese and Korean, cut-boundary snapping, and the ASS style line explained
+  field by field;
+- four tested Python tools: `srt_lint` (line length, CPS, timing, cues that straddle a cut),
+  `srt_to_ass` (SRT → 1080×1920 ASS with five portrait presets), a labelled `safezone_preview`
+  and `batch_burn` (one master, every language).
 
 If you make music with AI tools as well:
 
